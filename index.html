@@ -5,18 +5,19 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Mercado Inteligente Pro</title>
 
-    <!-- Manifest (igual que antes) -->
     <link rel="manifest" href="manifest.json">
     <meta name="theme-color" content="#6200ee">
     <meta name="apple-mobile-web-app-capable" content="yes">
     <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
     <link rel="apple-touch-icon" href="icon-192.png">
 
-    <!-- html2canvas (CDN) -->
     <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
-    
+    <!-- Firebase SDKs -->
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-app-compat.js"></script>
+    <script src="https://www.gstatic.com/firebasejs/10.7.1/firebase-auth-compat.js"></script>
+
     <style>
-        /* ===== VARIABLES Y TEMAS (CLARO/OSCURO) ===== */
+        /* ===== TEMAS Y VARIABLES ===== */
         :root {
             --bg-depth: #f4f7f6;
             --bg-card: #ffffff;
@@ -58,9 +59,34 @@
             padding: 10px;
             padding-bottom: 160px;
             transition: background 0.3s, color 0.3s;
+            display: flex; flex-direction: column; min-height: 100vh;
         }
 
-        /* Botón flotante tema */
+        /* Pantallas de autenticación */
+        #auth-screen, #main-screen { width: 100%; max-width: 500px; margin: 0 auto; }
+        .hidden { display: none !important; }
+
+        .auth-container {
+            background: var(--bg-card);
+            padding: 30px 20px;
+            border-radius: 20px;
+            border: 1px solid var(--border);
+            box-shadow: 0 8px 20px rgba(0,0,0,0.1);
+            margin-top: 30%;
+            text-align: center;
+        }
+        .auth-btn {
+            display: block; width: 100%; margin: 10px 0; padding: 12px;
+            border-radius: 12px; font-weight: 800; font-size: 1rem;
+            cursor: pointer; border: none; background: var(--accent); color: white;
+            transition: 0.2s;
+        }
+        .auth-btn.google { background: #db4437; }
+
+        #user-info { margin-bottom: 10px; font-size: 0.8rem; color: var(--txt-sec); }
+        #logout-btn { background: none; border: 1px solid var(--border); padding: 5px 12px; border-radius: 20px; cursor: pointer; color: var(--txt-main); }
+
+        /* UI principal (igual que antes, pero añadimos botones nuevos) */
         .theme-toggle {
             position: fixed; top: 15px; right: 15px; z-index: 1001;
             background: var(--accent); color: white;
@@ -69,22 +95,21 @@
             box-shadow: 0 4px 15px var(--accent-glow); border: none; cursor: pointer;
             font-size: 1.2rem;
         }
+        .install-btn {
+            position: fixed; top: 15px; right: 70px; z-index: 1001;
+            background: var(--accent); color: white;
+            width: 45px; height: 45px; border-radius: 50%;
+            display: none; align-items: center; justify-content: center;
+            border: none; cursor: pointer; font-size: 1.2rem;
+            box-shadow: 0 4px 15px var(--accent-glow);
+        }
 
-        /* Área principal */
         #captura-area { padding: 5px; border-radius: 20px; }
 
-        /* Tarjeta de tasa y control de lista */
-        .top-cards {
-            display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px;
-        }
+        .top-cards { display: flex; flex-direction: column; gap: 10px; margin-bottom: 15px; }
         .tasa-card, .list-card {
             background: var(--bg-card); padding: 12px 15px; border-radius: 16px;
-            border: 1px solid var(--border);
-            box-shadow: 0 4px 12px rgba(0,0,0,0.05);
-            display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
-        }
-        .tasa-card label, .list-card label {
-            font-weight: 800; font-size: 0.8rem; color: var(--txt-sec);
+            border: 1px solid var(--border); display: flex; align-items: center; flex-wrap: wrap; gap: 10px;
         }
         .tasa-card input {
             width: 110px; padding: 10px; background: var(--bg-input); color: var(--accent);
@@ -93,12 +118,10 @@
         }
         select, .btn-sm {
             padding: 8px 12px; border-radius: 10px; border: 1px solid var(--border);
-            background: var(--bg-input); color: var(--txt-main); font-weight: 600;
-            cursor: pointer;
+            background: var(--bg-input); color: var(--txt-main); font-weight: 600; cursor: pointer;
         }
         .btn-sm { background: var(--accent); color: white; border: none; }
 
-        /* Botones de acción */
         .btn-box {
             display: grid; grid-template-columns: 1fr 1fr 1.2fr 1fr; gap: 8px; margin-bottom: 15px;
         }
@@ -119,8 +142,7 @@
         table { width: 100%; border-collapse: collapse; }
         th {
             color: var(--txt-sec); font-size: 0.65rem; padding: 8px 2px;
-            text-transform: uppercase; border-bottom: 2px solid var(--border);
-            text-align: left;
+            text-transform: uppercase; border-bottom: 2px solid var(--border); text-align: left;
         }
         td { padding: 6px 2px; border-bottom: 1px solid var(--border); vertical-align: middle; }
         input, select {
@@ -140,7 +162,7 @@
             display: inline-flex; align-items: center; justify-content: center; padding: 0;
         }
 
-        /* Resumen final (fijo abajo) */
+        /* Resumen */
         .resumen-final {
             background: var(--bg-card); padding: 20px;
             border-radius: 20px 20px 0 0; border-top: 4px solid var(--accent);
@@ -150,137 +172,209 @@
         .row-total { display: flex; justify-content: space-between; align-items: baseline; margin-bottom: 5px; }
         .bs-grand { font-size: 2.1rem; font-weight: 900; color: var(--accent); }
         .usd-grand { font-size: 1.2rem; color: var(--txt-main); font-weight: 700; }
-
         .ocultar-foto { display: none !important; }
+
+        /* Botones extra (JSON) */
+        .json-actions { display: flex; gap: 8px; margin: 5px 0; }
+        .json-actions button {
+            flex: 1; padding: 8px; background: var(--btn-cap-bg); color: white;
+            border: none; border-radius: 10px; font-weight: bold; cursor: pointer;
+        }
     </style>
 </head>
 <body class="dark-theme">
 
-    <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">🌓</button>
+    <!-- Pantalla de Login -->
+    <div id="auth-screen">
+        <div class="auth-container">
+            <h2>🧾 Mercado Inteligente Pro</h2>
+            <p style="margin-bottom:20px; color:var(--txt-sec);">Inicia sesión para guardar tus listas</p>
+            <button class="auth-btn google" onclick="loginGoogle()">Iniciar sesión con Google</button>
+            <button class="auth-btn" onclick="loginEmail()">Iniciar sesión con Correo</button>
+            <p style="margin-top:20px; font-size:0.7rem;">
+                <a href="#" onclick="mostrarPolitica()" style="color:var(--accent);">Política de privacidad</a>
+            </p>
+        </div>
+    </div>
 
-    <div id="captura-area">
-        <!-- Tasa y selector de lista -->
-        <div class="top-cards">
-            <div class="tasa-card">
-                <label>💱 TASA BCV</label>
-                <input type="number" id="tasa-bcv" value="36.50" step="0.01" oninput="calcular()">
-            </div>
-            <div class="list-card">
-                <label>📋 Lista:</label>
-                <select id="lista-selector" onchange="cambiarLista()"></select>
-                <button class="btn-sm" onclick="nuevaLista()">+ Nueva</button>
-                <button class="btn-sm" onclick="eliminarLista()" style="background:var(--btn-del-bg);">🗑</button>
-            </div>
+    <!-- Pantalla principal (oculta hasta login) -->
+    <div id="main-screen" class="hidden">
+        <button class="theme-toggle" onclick="toggleTheme()" title="Cambiar tema">🌓</button>
+        <button class="install-btn" id="install-btn" title="Instalar app" onclick="instalarApp()">📲</button>
+
+        <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+            <span id="user-info"></span>
+            <button id="logout-btn" onclick="cerrarSesion()">Cerrar sesión</button>
         </div>
 
-        <!-- Botones de acción -->
-        <div class="btn-box">
-            <button class="action-btn" onclick="agregarFila()">➕ Añadir</button>
-            <button class="action-btn btn-del" onclick="eliminarFilas()">🗑 Borrar</button>
-            <button class="action-btn btn-undo" onclick="deshacer()">↩ Deshacer</button>
-            <button class="action-btn btn-cap" onclick="exportarImagen()">📸 Img</button>
-        </div>
-
-        <!-- Tabla de productos -->
-        <div class="table-card">
-            <table id="lista">
-                <thead>
-                    <tr>
-                        <th class="col-check"></th>
-                        <th class="col-cat"></th>
-                        <th>Producto</th>
-                        <th>Moneda</th>
-                        <th>Precio</th>
-                        <th class="col-qty">Cant.</th>
-                        <th>IVA%</th>
-                        <th>Desc%</th>
-                        <th class="col-total">Total</th>
-                    </tr>
-                </thead>
-                <tbody></tbody>
-            </table>
-        </div>
-
-        <!-- Resumen final (se mueve en captura) -->
-        <div class="resumen-final" id="resumen">
-            <div class="row-total">
-                <span style="color:var(--txt-sec); font-weight:700; font-size:0.75rem;">TOTAL BOLÍVARES</span>
-                <span class="bs-grand" id="total-bs">0,00</span>
+        <div id="captura-area">
+            <!-- Tasa y selector de lista -->
+            <div class="top-cards">
+                <div class="tasa-card">
+                    <label>💱 TASA BCV</label>
+                    <input type="number" id="tasa-bcv" value="36.50" step="0.01" oninput="calcular()">
+                </div>
+                <div class="list-card">
+                    <label>📋 Lista:</label>
+                    <select id="lista-selector" onchange="cambiarLista()"></select>
+                    <button class="btn-sm" onclick="nuevaLista()">+ Nueva</button>
+                    <button class="btn-sm" onclick="eliminarLista()" style="background:var(--btn-del-bg);">🗑</button>
+                </div>
             </div>
-            <div class="row-total">
-                <span style="color:var(--txt-sec); font-weight:600; font-size:0.8rem;">Total Dólares</span>
-                <span class="usd-grand" id="total-usd">$ 0.00</span>
+
+            <!-- Botones de acción -->
+            <div class="btn-box">
+                <button class="action-btn" onclick="agregarFila()">➕ Añadir</button>
+                <button class="action-btn btn-del" onclick="eliminarFilas()">🗑 Borrar</button>
+                <button class="action-btn btn-undo" onclick="deshacer()">↩ Deshacer</button>
+                <button class="action-btn btn-cap" onclick="exportarImagen()">📸 Img</button>
             </div>
-            <div style="margin-top:8px; text-align:right;">
-                <button class="btn-sm" onclick="exportarCSV()">📥 Exportar CSV</button>
+
+            <!-- Exportar/Importar JSON -->
+            <div class="json-actions">
+                <button onclick="exportarJSON()">📤 Exportar JSON</button>
+                <button onclick="importarJSON()">📥 Importar JSON</button>
+            </div>
+
+            <!-- Tabla de productos -->
+            <div class="table-card">
+                <table id="lista">
+                    <thead>
+                        <tr>
+                            <th class="col-check"></th>
+                            <th class="col-cat"></th>
+                            <th>Producto</th>
+                            <th>Moneda</th>
+                            <th>Precio</th>
+                            <th class="col-qty">Cant.</th>
+                            <th>IVA%</th>
+                            <th>Desc%</th>
+                            <th class="col-total">Total</th>
+                        </tr>
+                    </thead>
+                    <tbody></tbody>
+                </table>
+            </div>
+
+            <!-- Resumen final (se mueve en captura) -->
+            <div class="resumen-final" id="resumen">
+                <div class="row-total">
+                    <span style="color:var(--txt-sec); font-weight:700; font-size:0.75rem;">TOTAL BOLÍVARES</span>
+                    <span class="bs-grand" id="total-bs">0,00</span>
+                </div>
+                <div class="row-total">
+                    <span style="color:var(--txt-sec); font-weight:600; font-size:0.8rem;">Total Dólares</span>
+                    <span class="usd-grand" id="total-usd">$ 0.00</span>
+                </div>
+                <div style="margin-top:8px; text-align:right;">
+                    <button class="btn-sm" onclick="exportarCSV()">📥 Exportar CSV</button>
+                </div>
             </div>
         </div>
     </div>
 
     <script>
-        // ========== REGISTRO PWA ==========
-        if ('serviceWorker' in navigator) {
-            window.addEventListener('load', () => {
-                navigator.serviceWorker.register('./sw.js')
-                    .then(reg => console.log('PWA lista'))
-                    .catch(err => console.log('SW error', err));
-            });
-        }
-
-        // ========== IDIOMA ==========
-        const i18n = {
-            es: { tasa: "💱 TASA BCV", lista: "📋 Lista:", nueva: "+ Nueva", eliminar: "🗑", añadir: "➕ Añadir",
-                 borrar: "🗑 Borrar", deshacer: "↩ Deshacer", img: "📸 Img", producto: "Producto", moneda: "Moneda",
-                 precio: "Precio", cant: "Cant.", iva: "IVA%", desc: "Desc%", total: "Total", csv: "📥 Exportar CSV",
-                 totalBs: "TOTAL BOLÍVARES", totalUsd: "Total Dólares" },
-            en: { tasa: "💱 EXCHANGE RATE", lista: "📋 List:", nueva: "+ New", eliminar: "🗑", añadir: "➕ Add",
-                 borrar: "🗑 Delete", deshacer: "↩ Undo", img: "📸 Img", producto: "Product", moneda: "Currency",
-                 precio: "Price", cant: "Qty", iva: "VAT%", desc: "Disc%", total: "Total", csv: "📥 Export CSV",
-                 totalBs: "TOTAL IN LOCAL CURRENCY", totalUsd: "Total in USD" }
+// For Firebase JS SDK v7.20.0 and later, measurementId is optional
+       const firebaseConfig = {
+       apiKey: "AIzaSyA3Fkw-p6oUVU5A7S5b3Mvvzxca_HbHu7g",
+       authDomain: "mercado-deluxe-app.firebaseapp.com",
+        projectId: "mercado-deluxe-app",
+        storageBucket: "mercado-deluxe-app.firebasestorage.app",
+        messagingSenderId: "886263368238",
+        appId: "1:886263368238:web:1e4c7ebe41ac6f9537adbf",
+        measurementId: "G-XEK4ZJCDR6"
         };
-        let lang = localStorage.getItem('lang') || 'es';
-        function t(key) { return i18n[lang][key] || key; }
-        function cambiarIdioma() {
-            lang = lang === 'es' ? 'en' : 'es';
-            localStorage.setItem('lang', lang);
-            location.reload();
-        }
-        document.querySelector('.theme-toggle').insertAdjacentHTML('afterend', 
-            `<button style="position:fixed; top:15px; right:70px; z-index:1001; background:var(--accent); color:white;
-            width:45px; height:45px; border-radius:50%; border:none; cursor:pointer; font-size:1rem;" 
-            onclick="cambiarIdioma()">🌐</button>`);
 
-        // ========== ESTADO GLOBAL ==========
-        let listas = JSON.parse(localStorage.getItem('mercado_listas')) || { "Principal": [] };
-        let listaActual = localStorage.getItem('lista_activa') || "Principal";
-        let tasa = parseFloat(localStorage.getItem('tasa_bcv')) || 36.50;
-        let undoStack = []; // para deshacer eliminación
+        firebase.initializeApp(firebaseConfig);
+        const auth = firebase.auth();
 
-        // ========== TEMAS ==========
-        const temaGuardado = localStorage.getItem('tema') || 'dark';
-        if (temaGuardado === 'light') document.body.classList.remove('dark-theme');
-        function toggleTheme() {
-            document.body.classList.toggle('dark-theme');
-            const nuevo = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
-            localStorage.setItem('tema', nuevo);
+        // ========== VARIABLES GLOBALES ==========
+        let listas = {};
+        let listaActual = "Principal";
+        let tasa = 36.50;
+        let uid = null; // UID del usuario actual
+        let undoStack = [];
+        let deferredPrompt;
+
+        // ========== AUTENTICACIÓN ==========
+        function loginGoogle() {
+            const provider = new firebase.auth.GoogleAuthProvider();
+            auth.signInWithPopup(provider).catch(mostrarErrorAuth);
         }
 
-        // ========== INICIALIZACIÓN ==========
-        function inicializar() {
+        function loginEmail() {
+            const email = prompt("Ingresa tu correo electrónico:");
+            if (!email) return;
+            const password = prompt("Contraseña (mínimo 6 caracteres):");
+            if (!password) return;
+            auth.signInWithEmailAndPassword(email, password)
+                .catch(err => {
+                    if (err.code === 'auth/user-not-found') {
+                        if (confirm("¿No tienes cuenta? ¿Crear una?")) {
+                            auth.createUserWithEmailAndPassword(email, password)
+                                .catch(mostrarErrorAuth);
+                        }
+                    } else {
+                        mostrarErrorAuth(err);
+                    }
+                });
+        }
+
+        function cerrarSesion() {
+            if (confirm("¿Cerrar sesión? Tus datos locales se mantendrán.")) {
+                auth.signOut();
+            }
+        }
+
+        function mostrarErrorAuth(error) {
+            alert("Error: " + error.message);
+        }
+
+        // ========== MANEJO DE ESTADO DE AUTENTICACIÓN ==========
+        auth.onAuthStateChanged(user => {
+            if (user) {
+                uid = user.uid;
+                document.getElementById('auth-screen').classList.add('hidden');
+                document.getElementById('main-screen').classList.remove('hidden');
+                document.getElementById('user-info').innerHTML =
+                    `👤 ${user.displayName || user.email || 'Usuario'}`;
+                cargarDatosUsuario();
+            } else {
+                uid = null;
+                document.getElementById('auth-screen').classList.remove('hidden');
+                document.getElementById('main-screen').classList.add('hidden');
+            }
+        });
+
+        function cargarDatosUsuario() {
+            if (!uid) return;
+            // Cargar listas y tasa desde localStorage bajo el uid
+            const storedListas = localStorage.getItem(`mercado_${uid}_listas`);
+            listas = storedListas ? JSON.parse(storedListas) : { "Principal": [] };
+            const storedTasa = localStorage.getItem(`mercado_${uid}_tasa`);
+            tasa = storedTasa ? parseFloat(storedTasa) : 36.50;
             document.getElementById('tasa-bcv').value = tasa;
-            if (!listas[listaActual]) listas[listaActual] = [];
+            const storedLista = localStorage.getItem(`mercado_${uid}_lista_activa`);
+            listaActual = storedLista && listas[storedLista] ? storedLista : Object.keys(listas)[0] || "Principal";
             actualizarSelectorListas();
             cargarFilasDeLista();
+            document.getElementById('lista-selector').value = listaActual;
         }
 
-        // ========== GESTIÓN DE LISTAS ==========
+        function guardarDatosUsuario() {
+            if (!uid) return;
+            localStorage.setItem(`mercado_${uid}_listas`, JSON.stringify(listas));
+            localStorage.setItem(`mercado_${uid}_tasa`, tasa);
+            localStorage.setItem(`mercado_${uid}_lista_activa`, listaActual);
+        }
+
+        // ========== GESTIÓN DE LISTAS (similar, pero guarda en uid) ==========
         function actualizarSelectorListas() {
             const sel = document.getElementById('lista-selector');
             sel.innerHTML = '';
             Object.keys(listas).forEach(nombre => {
                 const opt = document.createElement('option');
-                opt.value = nombre;
-                opt.textContent = nombre;
+                opt.value = nombre; opt.textContent = nombre;
                 if (nombre === listaActual) opt.selected = true;
                 sel.appendChild(opt);
             });
@@ -289,19 +383,18 @@
         function cambiarLista() {
             guardarListaActual();
             listaActual = document.getElementById('lista-selector').value;
-            localStorage.setItem('lista_activa', listaActual);
             cargarFilasDeLista();
+            guardarDatosUsuario();
         }
 
         function nuevaLista() {
-            const nombre = prompt(t('nueva') + ' lista:');
+            const nombre = prompt("Nombre de la nueva lista:");
             if (!nombre || listas[nombre]) return;
             listas[nombre] = [];
             listaActual = nombre;
-            localStorage.setItem('lista_activa', nombre);
-            guardarTodo();
             actualizarSelectorListas();
             cargarFilasDeLista();
+            guardarDatosUsuario();
         }
 
         function eliminarLista() {
@@ -309,10 +402,9 @@
             if (!confirm("¿Eliminar la lista '" + listaActual + "'?")) return;
             delete listas[listaActual];
             listaActual = Object.keys(listas)[0];
-            localStorage.setItem('lista_activa', listaActual);
-            guardarTodo();
             actualizarSelectorListas();
             cargarFilasDeLista();
+            guardarDatosUsuario();
         }
 
         function guardarListaActual() {
@@ -329,7 +421,7 @@
                 });
             });
             listas[listaActual] = filas;
-            guardarTodo();
+            guardarDatosUsuario();
         }
 
         function cargarFilasDeLista() {
@@ -337,16 +429,11 @@
             (listas[listaActual] || []).forEach(f => {
                 agregarFilaConDatos(f.cat, f.item, f.mnd, f.prc, f.cnt, f.iva, f.desc);
             });
-            if (listas[listaActual].length === 0) agregarFila(); // al menos una vacía
+            if (listas[listaActual].length === 0) agregarFila();
             calcular();
         }
 
-        function guardarTodo() {
-            localStorage.setItem('mercado_listas', JSON.stringify(listas));
-            localStorage.setItem('tasa_bcv', document.getElementById('tasa-bcv').value);
-        }
-
-        // ========== FILAS ==========
+        // ========== FILAS (misma lógica) ==========
         function agregarFilaConDatos(cat='otros', item='', mnd='USD', prc='0', cnt='1', iva='0', desc='0') {
             const tbody = document.querySelector("#lista tbody");
             const tr = document.createElement("tr");
@@ -360,7 +447,7 @@
                         <option value="otros" ${cat==='otros'?'selected':''}>📦</option>
                     </select>
                 </td>
-                <td><input type="text" class="item-input" placeholder="${t('producto')}..." value="${item}"></td>
+                <td><input type="text" class="item-input" placeholder="Producto..." value="${item}"></td>
                 <td>
                     <select class="mnd-select" onchange="calcular()">
                         <option value="USD" ${mnd==='USD'?'selected':''}>$</option>
@@ -397,12 +484,9 @@
 
         function eliminarFilas() {
             const filasAEliminar = [];
-            document.querySelectorAll(".sel:checked").forEach(cb => {
-                filasAEliminar.push(cb.closest("tr"));
-            });
+            document.querySelectorAll(".sel:checked").forEach(cb => filasAEliminar.push(cb.closest("tr")));
             if (filasAEliminar.length === 0) return;
-            // Guardar estado para deshacer
-            guardarListaActual(); // snapshot actual
+            guardarListaActual();
             undoStack.push(JSON.stringify(listas[listaActual]));
             filasAEliminar.forEach(tr => tr.remove());
             calcular();
@@ -413,23 +497,20 @@
             if (undoStack.length === 0) return;
             listas[listaActual] = JSON.parse(undoStack.pop());
             cargarFilasDeLista();
-            guardarTodo();
+            guardarDatosUsuario();
         }
 
         // ========== CÁLCULO ==========
         function calcular() {
             tasa = parseFloat(document.getElementById('tasa-bcv').value) || 1;
             let granTotalUSD = 0;
-
             document.querySelectorAll("#lista tbody tr").forEach(tr => {
                 const mnd = tr.querySelector('.mnd-select').value;
                 const prc = parseFloat(tr.querySelector('.prc-input').value) || 0;
                 const cnt = parseFloat(tr.querySelector('.cnt-input').value) || 0;
                 const iva = parseFloat(tr.querySelector('.iva-input').value) || 0;
                 const desc = parseFloat(tr.querySelector('.desc-input').value) || 0;
-
                 let subtotalUSD = 0, subtotalBS = 0;
-
                 if (mnd === "USD") {
                     subtotalUSD = prc * cnt;
                     subtotalBS = subtotalUSD * tasa;
@@ -437,47 +518,89 @@
                     subtotalBS = prc * cnt;
                     subtotalUSD = subtotalBS / tasa;
                 }
-
-                // Aplicar IVA y descuento sobre el subtotal en la moneda original
                 const factor = (1 + iva/100) * (1 - desc/100);
                 subtotalUSD *= factor;
                 subtotalBS *= factor;
-
-                tr.querySelector('.val-principal').innerText = 
+                tr.querySelector('.val-principal').innerText =
                     mnd === "USD" ? `$ ${subtotalUSD.toFixed(2)}` : `${subtotalBS.toLocaleString('es-VE', {minimumFractionDigits:2})} Bs`;
-                tr.querySelector('.eq-hint').innerText = 
+                tr.querySelector('.eq-hint').innerText =
                     mnd === "USD" ? `${subtotalBS.toLocaleString('es-VE', {minimumFractionDigits:2})} Bs` : `$ ${subtotalUSD.toFixed(2)}`;
-
                 granTotalUSD += subtotalUSD;
             });
-
             const granTotalBS = granTotalUSD * tasa;
             document.getElementById('total-usd').innerText = `$ ${granTotalUSD.toFixed(2)}`;
             document.getElementById('total-bs').innerText = granTotalBS.toLocaleString('es-VE', {minimumFractionDigits: 2});
-            guardarTodo(); // guardar cambios automáticos
+            guardarDatosUsuario();
         }
 
-        // ========== EXPORTAR ==========
+        // ========== EXPORTAR / IMPORTAR JSON ==========
+        function exportarJSON() {
+            guardarListaActual();
+            const data = {
+                version: "2.0",
+                tasa: tasa,
+                listas: listas,
+                listaActiva: listaActual,
+                exportado: new Date().toISOString()
+            };
+            const blob = new Blob([JSON.stringify(data, null, 2)], {type: 'application/json'});
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `mercado_backup_${new Date().toISOString().slice(0,10)}.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+        }
+
+        function importarJSON() {
+            const input = document.createElement('input');
+            input.type = 'file';
+            input.accept = '.json';
+            input.onchange = (e) => {
+                const file = e.target.files[0];
+                if (!file) return;
+                const reader = new FileReader();
+                reader.onload = (ev) => {
+                    try {
+                        const data = JSON.parse(ev.target.result);
+                        if (!data.listas || !data.tasa) throw new Error("Formato inválido");
+                        if (confirm("¿Reemplazar todas tus listas actuales con este backup?")) {
+                            listas = data.listas;
+                            tasa = data.tasa;
+                            listaActual = data.listaActiva || Object.keys(listas)[0] || "Principal";
+                            document.getElementById('tasa-bcv').value = tasa;
+                            actualizarSelectorListas();
+                            cargarFilasDeLista();
+                            guardarDatosUsuario();
+                            alert("✅ Datos importados correctamente.");
+                        }
+                    } catch (err) {
+                        alert("❌ Archivo no válido.");
+                    }
+                };
+                reader.readAsText(file);
+            };
+            input.click();
+        }
+
+        // ========== EXPORTAR IMAGEN Y CSV (ya conocidos) ==========
         function exportarImagen() {
             const area = document.getElementById('captura-area');
             const botones = document.querySelector('.btn-box');
             const toggle = document.querySelector('.theme-toggle');
             const checks = document.querySelectorAll('.col-check');
             const resumen = document.getElementById('resumen');
-
             botones.classList.add('ocultar-foto');
             toggle.classList.add('ocultar-foto');
             checks.forEach(el => el.classList.add('ocultar-foto'));
             resumen.style.position = 'relative';
             resumen.style.marginTop = '20px';
-
             const bg = document.body.classList.contains('dark-theme') ? '#0b0d14' : '#f4f7f6';
             html2canvas(area, { backgroundColor: bg, scale: 2, logging: false }).then(canvas => {
                 const link = document.createElement('a');
                 link.download = `Mercado_${listaActual}_${new Date().toISOString().slice(0,10)}.png`;
                 link.href = canvas.toDataURL("image/png");
                 link.click();
-                // Restaurar
                 botones.classList.remove('ocultar-foto');
                 toggle.classList.remove('ocultar-foto');
                 checks.forEach(el => el.classList.remove('ocultar-foto'));
@@ -501,8 +624,55 @@
             a.click();
         }
 
-        // ========== ARRANQUE ==========
-        inicializar();
+        // ========== INSTALACIÓN PWA ==========
+        window.addEventListener('beforeinstallprompt', (e) => {
+            e.preventDefault();
+            deferredPrompt = e;
+            document.getElementById('install-btn').style.display = 'flex';
+        });
+
+        function instalarApp() {
+            if (deferredPrompt) {
+                deferredPrompt.prompt();
+                deferredPrompt.userChoice.then(choice => {
+                    if (choice.outcome === 'accepted') {
+                        document.getElementById('install-btn').style.display = 'none';
+                    }
+                    deferredPrompt = null;
+                });
+            }
+        }
+
+        window.addEventListener('appinstalled', () => {
+            document.getElementById('install-btn').style.display = 'none';
+        });
+
+        // ========== TEMA ==========
+        const temaGuardado = localStorage.getItem('tema') || 'dark';
+        if (temaGuardado === 'light') document.body.classList.remove('dark-theme');
+        function toggleTheme() {
+            document.body.classList.toggle('dark-theme');
+            const nuevo = document.body.classList.contains('dark-theme') ? 'dark' : 'light';
+            localStorage.setItem('tema', nuevo);
+        }
+
+        // ========== POLÍTICA DE PRIVACIDAD (simple) ==========
+        function mostrarPolitica() {
+            alert("Política de privacidad:\n\n" +
+                  "Esta app utiliza Firebase Auth para identificar a los usuarios.\n" +
+                  "No almacenamos tus listas en nuestros servidores.\n" +
+                  "Los datos se guardan localmente en tu dispositivo y solo tú puedes exportarlos.\n" +
+                  "No compartimos información con terceros.");
+        }
+
+        // ========== PWA ==========
+        if ('serviceWorker' in navigator) {
+            window.addEventListener('load', () => {
+                navigator.serviceWorker.register('./sw.js')
+                    .then(reg => console.log('PWA lista'))
+                    .catch(err => console.log('SW error', err));
+            });
+        }
     </script>
 </body>
 </html>
