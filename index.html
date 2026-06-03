@@ -296,30 +296,30 @@
         let undoStack = [];
         let deferredPrompt;
 
-        // ========== AUTENTICACIÓN ==========
-        function loginGoogle() {
-            const provider = new firebase.auth.GoogleAuthProvider();
-            auth.signInWithPopup(provider).catch(mostrarErrorAuth);
-        }
+        // ========== AUTENTICACIÓN (versión redirect, compatible con móviles) ==========
+function loginGoogle() {
+    const provider = new firebase.auth.GoogleAuthProvider();
+    auth.signInWithRedirect(provider);
+}
 
-        function loginEmail() {
-            const email = prompt("Ingresa tu correo electrónico:");
-            if (!email) return;
-            const password = prompt("Contraseña (mínimo 6 caracteres):");
-            if (!password) return;
-            auth.signInWithEmailAndPassword(email, password)
-                .catch(err => {
-                    if (err.code === 'auth/user-not-found') {
-                        if (confirm("¿No tienes cuenta? ¿Crear una?")) {
-                            auth.createUserWithEmailAndPassword(email, password)
-                                .catch(mostrarErrorAuth);
-                        }
-                    } else {
-                        mostrarErrorAuth(err);
-                    }
-                });
-        }
-
+function loginEmail() {
+    // Para correo/contraseña no se necesita redirect, se usa signInWithEmailAndPassword
+    const email = prompt("Ingresa tu correo electrónico:");
+    if (!email) return;
+    const password = prompt("Contraseña (mínimo 6 caracteres):");
+    if (!password) return;
+    auth.signInWithEmailAndPassword(email, password)
+        .catch(err => {
+            if (err.code === 'auth/user-not-found') {
+                if (confirm("¿No tienes cuenta? ¿Crear una?")) {
+                    auth.createUserWithEmailAndPassword(email, password)
+                        .catch(mostrarErrorAuth);
+                }
+            } else {
+                mostrarErrorAuth(err);
+            }
+        });
+}
         function cerrarSesion() {
             if (confirm("¿Cerrar sesión? Tus datos locales se mantendrán.")) {
                 auth.signOut();
@@ -345,7 +345,12 @@
                 document.getElementById('main-screen').classList.add('hidden');
             }
         });
-
+        // Obtener resultado de redirect al cargar la página
+            auth.getRedirectResult().then(result => {
+                if (result.user) {
+                    console.log("✅ Login con Google exitoso (redirect)");
+                }
+}).catch(mostrarErrorAuth);
         function cargarDatosUsuario() {
             if (!uid) return;
             // Cargar listas y tasa desde localStorage bajo el uid
