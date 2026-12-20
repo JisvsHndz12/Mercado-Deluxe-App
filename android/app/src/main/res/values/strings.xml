@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">MercadoDeluxe</string>
+    <string name="title_activity_main">MercadoDeluxe</string>
+    <string name="package_name">com.jisvsmusicinc.mercadodeluxe</string>
+    <string name="custom_url_scheme">com.jisvsmusicinc.mercadodeluxe</string>
+</resources>

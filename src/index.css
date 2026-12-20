@@ -1,0 +1,112 @@
+@import "tailwindcss";
+
+@theme {
+  --color-depth: var(--md-depth);
+  --color-card: var(--md-card);
+  --color-card-alt: var(--md-card-alt);
+  --color-field: var(--md-field);
+  --color-ink: var(--md-ink);
+  --color-ink-muted: var(--md-ink-muted);
+  --color-line: var(--md-line);
+  --color-brand: var(--md-brand);
+  --color-brand-soft: var(--md-brand-soft);
+  --color-accent-cyan: var(--md-cyan);
+  --font-sans: "Inter", "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+}
+
+:root,
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --md-depth: #0b0d14;
+  --md-card: #151926;
+  --md-card-alt: #1b2133;
+  --md-field: #1e293b;
+  --md-ink: #f1f5f9;
+  --md-ink-muted: #94a3b8;
+  --md-line: #273147;
+  --md-brand: #b829ff;
+  --md-brand-soft: rgba(184, 41, 255, 0.16);
+  --md-cyan: #22d3ee;
+}
+
+html[data-theme="light"] {
+  color-scheme: light;
+  --md-depth: #f3f6fa;
+  --md-card: #ffffff;
+  --md-card-alt: #f8fafc;
+  --md-field: #f1f5f9;
+  --md-ink: #0f172a;
+  --md-ink-muted: #64748b;
+  --md-line: #e2e8f0;
+  --md-brand: #6d28d9;
+  --md-brand-soft: rgba(109, 40, 217, 0.12);
+  --md-cyan: #0891b2;
+}
+
+html[data-theme="amoled"] {
+  color-scheme: dark;
+  --md-depth: #000000;
+  --md-card: #0c0c10;
+  --md-card-alt: #14141c;
+  --md-field: #181822;
+  --md-ink: #fafafa;
+  --md-ink-muted: #a1a1aa;
+  --md-line: #27272a;
+  --md-brand: #c084fc;
+  --md-brand-soft: rgba(192, 132, 252, 0.18);
+  --md-cyan: #38bdf8;
+}
+
+html[data-theme="emerald"] {
+  color-scheme: dark;
+  --md-depth: #061311;
+  --md-card: #0c1f1c;
+  --md-card-alt: #122b27;
+  --md-field: #163631;
+  --md-ink: #ecfdf5;
+  --md-ink-muted: #99b8b0;
+  --md-line: #1f453e;
+  --md-brand: #10b981;
+  --md-brand-soft: rgba(16, 185, 129, 0.18);
+  --md-cyan: #f59e0b;
+}
+
+@layer base {
+  html,
+  body {
+    background-color: var(--md-depth);
+    color: var(--md-ink);
+    font-family: var(--font-sans);
+    overscroll-behavior-y: contain;
+    -webkit-tap-highlight-color: transparent;
+  }
+
+  /* Evita zoom involuntario en inputs de iOS Safari */
+  input,
+  select,
+  textarea {
+    font-size: 16px;
+  }
+
+  /* Ocultar flechas molestas de input[type=number] */
+  input[type="number"]::-webkit-inner-spin-button,
+  input[type="number"]::-webkit-outer-spin-button {
+    -webkit-appearance: none;
+    margin: 0;
+  }
+  input[type="number"] {
+    -moz-appearance: textfield;
+  }
+}
+
+.safe-top {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+}
+
+.safe-bottom {
+  padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+.brand-glow {
+  box-shadow: 0 0 24px -6px var(--md-brand-soft);
+}
