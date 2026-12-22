@@ -14,7 +14,7 @@ import {
   formatReceiptDate,
 } from '@/utils/formatters';
 import { exportReceiptImage, shareOrCopyWhatsAppText } from '@/services/receipt';
-import { maybeShowInterstitialAfterAction } from '@/services/admob';
+import { showVideoInterstitialGate } from '@/services/admob';
 
 interface ReceiptModalProps {
   open: boolean;
@@ -43,6 +43,7 @@ export function ReceiptModal({
 }: ReceiptModalProps) {
   const receiptRef = useRef<HTMLDivElement>(null);
   const [exporting, setExporting] = useState(false);
+  const [sharingText, setSharingText] = useState(false);
   const [copied, setCopied] = useState(false);
 
   if (!open) return null;
@@ -62,6 +63,8 @@ export function ReceiptModal({
     if (!receiptRef.current) return;
     setExporting(true);
     try {
+      // Video intersticial en versión gratis antes de abrir la hoja de compartir nativa
+      await showVideoInterstitialGate(isDeluxe);
       const summary = `Total Mercado: ${formatBs(totals.totalBs)} Bs (${formatForeign(totals.totalForeign, symbol)})`;
       const result = await exportReceiptImage(receiptRef.current, bgForCapture, summary);
       onNotify(
@@ -70,8 +73,6 @@ export function ReceiptModal({
           : 'Recibo listo para compartir',
         'success'
       );
-      // Pausa natural: intersticial respetuoso (con cooldown) solo para usuarios gratis
-      void maybeShowInterstitialAfterAction(isDeluxe);
     } catch (error) {
       console.error('Error exportando recibo:', error);
       onNotify('No se pudo generar la imagen del recibo.', 'error');
@@ -81,7 +82,10 @@ export function ReceiptModal({
   };
 
   const handleShareWhatsAppText = async () => {
+    setSharingText(true);
     try {
+      // Video intersticial en versión gratis antes de compartir/copiar el resumen
+      await showVideoInterstitialGate(isDeluxe);
       const text = buildWhatsAppReceiptText({
         items,
         rate: exchangeRate,
@@ -97,6 +101,8 @@ export function ReceiptModal({
       }
     } catch {
       onNotify('No se pudo compartir el texto.', 'error');
+    } finally {
+      setSharingText(false);
     }
   };
 
@@ -231,7 +237,7 @@ export function ReceiptModal({
 
           <button
             type="button"
-            disabled={items.length === 0}
+            disabled={sharingText || items.length === 0}
             onClick={() => void handleShareWhatsAppText()}
             className="inline-flex items-center justify-center gap-2 rounded-xl border border-emerald-500/40 bg-emerald-500/15 px-4 py-3 text-xs font-extrabold uppercase text-emerald-400 transition active:scale-95 disabled:opacity-50"
           >

@@ -1,4 +1,4 @@
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   Camera,
   CheckCheck,
@@ -26,6 +26,7 @@ import { AdBannerSlot } from '@/components/AdBannerSlot';
 import { PwaInstallBanner } from '@/components/PwaInstallBanner';
 import { UpdateBanner } from '@/components/UpdateBanner';
 import { ToastContainer } from '@/components/ToastContainer';
+import { showVideoInterstitialGate } from '@/services/admob';
 
 type ActiveTab = 'cart' | 'pending';
 
@@ -73,8 +74,31 @@ export function App() {
   const [deluxeOpen, setDeluxeOpen] = useState(false);
   const [confirmClearOpen, setConfirmClearOpen] = useState(false);
   const [pendingForCart, setPendingForCart] = useState<PendingItem | null>(null);
+  const adGateBusyRef = useRef(false);
 
   const showAdSpacer = !state.entitlement.isDeluxe;
+
+  const handleOpenCalculator = async () => {
+    if (adGateBusyRef.current) return;
+    adGateBusyRef.current = true;
+    try {
+      await showVideoInterstitialGate(state.entitlement.isDeluxe);
+      setCalcOpen(true);
+    } finally {
+      adGateBusyRef.current = false;
+    }
+  };
+
+  const handleOpenHistory = async () => {
+    if (adGateBusyRef.current) return;
+    adGateBusyRef.current = true;
+    try {
+      await showVideoInterstitialGate(state.entitlement.isDeluxe);
+      setHistoryOpen(true);
+    } finally {
+      adGateBusyRef.current = false;
+    }
+  };
 
   return (
     <div
@@ -107,7 +131,7 @@ export function App() {
           onChangeRateValue={setRateValue}
           onRefreshRates={() => void refreshBcvRates(false)}
           onCycleTheme={cycleTheme}
-          onOpenCalculator={() => setCalcOpen(true)}
+          onOpenCalculator={() => void handleOpenCalculator()}
           onOpenDeluxe={() => setDeluxeOpen(true)}
         />
 
@@ -190,7 +214,7 @@ export function App() {
 
               <button
                 type="button"
-                onClick={() => setHistoryOpen(true)}
+                onClick={() => void handleOpenHistory()}
                 className="flex flex-col items-center justify-center gap-1 rounded-2xl border border-line bg-card py-2.5 text-[11px] font-extrabold text-ink transition hover:border-brand/50 active:scale-95"
               >
                 <History className="h-4 w-4 text-accent-cyan" />

@@ -1,28 +1,35 @@
-import { Capacitor } from '@capacitor/core';
+import { Capacitor, type PluginListenerHandle } from '@capacitor/core';
 import {
   AdMob,
   AdmobConsentStatus,
   BannerAdPluginEvents,
   BannerAdPosition,
   BannerAdSize,
+  InterstitialAdPluginEvents,
   MaxAdContentRating,
 } from '@capacitor-community/admob';
 
-// IDs de prueba oficiales de Google AdMob (seguros durante desarrollo)
+// IDs de prueba oficiales de Google AdMob (formato Intersticial de Video: 15-30s saltable tras ~5s)
 const GOOGLE_TEST_IDS = {
   androidBanner: 'ca-app-pub-3940256099942544/6300978111',
-  androidInterstitial: 'ca-app-pub-3940256099942544/1033173712',
+  androidInterstitial: 'ca-app-pub-3940256099942544/8691691433',
   iosBanner: 'ca-app-pub-3940256099942544/2934735716',
-  iosInterstitial: 'ca-app-pub-3940256099942544/4411468910',
+  iosInterstitial: 'ca-app-pub-3940256099942544/5135589807',
 } as const;
 
-const INTERSTITIAL_COOLDOWN_MS = 5 * 60 * 1000; // Máximo 1 intersticial cada 5 min
+// Pausa mínima anti-doble-toque entre dos anuncios seguidos
+const INTERSTITIAL_MIN_GAP_MS = 15_000;
+const INTERSTITIAL_LOAD_TIMEOUT_MS = 3_500;
+const INTERSTITIAL_SHOW_TIMEOUT_MS = 45_000;
 
 let initialized = false;
 let bannerVisible = false;
 let sizeListenerRegistered = false;
 let currentDeluxeState = false;
 let lastInterstitialShownAt = 0;
+let interstitialReady = false;
+let interstitialLoading: Promise<void> | null = null;
+let interstitialShowing = false;
 
 /**
  * Mantiene la variable CSS `--ad-banner-height` sincronizada con la altura real
@@ -126,6 +133,7 @@ export async function initializeAds(isDeluxe: boolean): Promise<void> {
   }
 
   await showBannerAd(isDeluxe);
+  void preloadInterstitialAd(false);
 }
 
 export async function showBannerAd(isDeluxe: boolean): Promise<void> {
@@ -154,10 +162,12 @@ export async function showBannerAd(isDeluxe: boolean): Promise<void> {
   } catch (error) {
     console.warn('[AdMob] No se pudo mostrar banner:', error);
   }
+  void preloadInterstitialAd(false);
 }
 
 export async function hideBannerAd(): Promise<void> {
   syncAdBannerCssHeight(true);
+  interstitialReady = false;
   if (!Capacitor.isNativePlatform() || !bannerVisible) return;
   try {
     await AdMob.removeBanner();
@@ -169,26 +179,113 @@ export async function hideBannerAd(): Promise<void> {
 }
 
 /**
- * Muestra un anuncio intersticial solo en pausas naturales (ej. tras exportar recibo)
- * y respetando un cooldown estricto para no molestar en el supermercado.
+ * Precarga en segundo plano el siguiente anuncio intersticial de video para que
+ * abra al instante cuando el usuario toque Calculadora, Historial, PNG o WhatsApp.
  */
-export async function maybeShowInterstitialAfterAction(isDeluxe: boolean): Promise<void> {
+export async function preloadInterstitialAd(isDeluxe: boolean): Promise<void> {
   if (!Capacitor.isNativePlatform() || isDeluxe || !initialized) return;
+  if (interstitialReady) return;
+  if (interstitialLoading) return interstitialLoading;
 
-  const now = Date.now();
-  if (now - lastInterstitialShownAt < INTERSTITIAL_COOLDOWN_MS) {
+  const { interstitialId } = getAdIds();
+  interstitialLoading = (async () => {
+    try {
+      await AdMob.prepareInterstitial({
+        adId: interstitialId,
+        isTesting: isTestingMode(),
+      });
+      interstitialReady = true;
+    } catch (error) {
+      interstitialReady = false;
+      console.warn('[AdMob] No se pudo precargar video intersticial:', error);
+    } finally {
+      interstitialLoading = null;
+    }
+  })();
+
+  return interstitialLoading;
+}
+
+/**
+ * Muestra un anuncio intersticial de video (15-30s, saltable tras ~5s) antes de
+ * acciones clave en la versión gratis. Nunca bloquea la app si el usuario es Deluxe,
+ * está offline o el anuncio tarda en cargar.
+ */
+export async function showVideoInterstitialGate(isDeluxe: boolean): Promise<void> {
+  if (!Capacitor.isNativePlatform() || isDeluxe || interstitialShowing) {
     return;
   }
 
-  const { interstitialId } = getAdIds();
-  try {
-    await AdMob.prepareInterstitial({
-      adId: interstitialId,
-      isTesting: isTestingMode(),
-    });
-    await AdMob.showInterstitial();
-    lastInterstitialShownAt = Date.now();
-  } catch (error) {
-    console.warn('[AdMob] Intersticial omitido:', error);
+  const now = Date.now();
+  if (lastInterstitialShownAt > 0 && now - lastInterstitialShownAt < INTERSTITIAL_MIN_GAP_MS) {
+    return;
+  }
+
+  if (!initialized) {
+    await initializeAds(false);
+    if (!initialized) return;
+  }
+
+  if (!interstitialReady) {
+    await Promise.race([
+      preloadInterstitialAd(false),
+      new Promise<void>((resolve) => {
+        window.setTimeout(resolve, INTERSTITIAL_LOAD_TIMEOUT_MS);
+      }),
+    ]);
+  }
+
+  if (!interstitialReady || currentDeluxeState) {
+    return;
+  }
+
+  interstitialShowing = true;
+  interstitialReady = false;
+
+  const handles: PluginListenerHandle[] = [];
+  let finished = false;
+  let safetyTimer: number | null = null;
+
+  await new Promise<void>((resolve) => {
+    const cleanupAndResolve = () => {
+      if (finished) return;
+      finished = true;
+      if (safetyTimer !== null) {
+        window.clearTimeout(safetyTimer);
+      }
+      for (const h of handles) {
+        void h.remove().catch(() => undefined);
+      }
+      resolve();
+    };
+
+    safetyTimer = window.setTimeout(cleanupAndResolve, INTERSTITIAL_SHOW_TIMEOUT_MS);
+
+    void (async () => {
+      try {
+        const dismissed = await AdMob.addListener(
+          InterstitialAdPluginEvents.Dismissed,
+          cleanupAndResolve
+        );
+        const failedToShow = await AdMob.addListener(
+          InterstitialAdPluginEvents.FailedToShow,
+          cleanupAndResolve
+        );
+        handles.push(dismissed, failedToShow);
+
+        await AdMob.showInterstitial();
+        lastInterstitialShownAt = Date.now();
+      } catch (error) {
+        console.warn('[AdMob] Video intersticial omitido:', error);
+        cleanupAndResolve();
+      }
+    })();
+  });
+
+  interstitialShowing = false;
+  if (!currentDeluxeState) {
+    void preloadInterstitialAd(false);
   }
 }
+
+export const maybeShowInterstitialAfterAction = showVideoInterstitialGate;

@@ -1,8 +1,8 @@
 {
-  "version": "3.0.2",
-  "buildNumber": 3,
+  "version": "3.0.3",
+  "buildNumber": 4,
   "releasedAt": "2026-12-22",
-  "notes": "Detector automático de actualizaciones para PWA, Android e iOS.",
+  "notes": "Anuncios de video en Calculadora, Historial, Recibo PNG y WhatsApp (versión gratis).",
   "pwaUrl": "https://jisvshndz12.github.io/Mercado-Deluxe-App/",
   "androidUrl": "https://github.com/JisvsHndz12/Mercado-Deluxe-App/releases/latest",
   "iosUrl": "https://jisvshndz12.github.io/Mercado-Deluxe-App/"
