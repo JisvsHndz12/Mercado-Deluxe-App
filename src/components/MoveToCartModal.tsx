@@ -62,8 +62,8 @@ export function MoveToCartModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/70 p-3 backdrop-blur-xs sm:items-center">
-      <div className="w-full max-w-md rounded-3xl border border-brand/40 bg-card p-5 shadow-2xl">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/70 px-3 backdrop-blur-xs">
+      <div className="modal-panel w-full max-w-md overflow-y-auto rounded-3xl border border-brand/40 bg-card p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between border-b border-line pb-3">
           <div className="flex items-center gap-2">
             <ShoppingCart className="h-5 w-5 text-brand" />

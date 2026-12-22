@@ -124,10 +124,10 @@ export function CalculatorModal({
   const changeBs = changeForeign * exchangeRate;
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-brand/40 bg-card p-4 shadow-2xl">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-3 backdrop-blur-xs">
+      <div className="modal-panel w-full max-w-md overflow-y-auto rounded-3xl border border-brand/40 bg-card p-3.5 shadow-2xl">
         {/* Header */}
-        <div className="mb-3 flex items-center justify-between border-b border-line pb-3">
+        <div className="mb-2.5 flex items-center justify-between border-b border-line pb-2.5">
           <div className="flex items-center gap-2">
             <Calculator className="h-5 w-5 text-brand" />
             <h2 className="text-base font-extrabold text-ink">Calculadora y Conversor</h2>
@@ -143,11 +143,11 @@ export function CalculatorModal({
         </div>
 
         {/* Pestañas internas */}
-        <div className="mb-3 grid grid-cols-2 gap-1.5 rounded-xl bg-field p-1">
+        <div className="mb-2.5 grid grid-cols-2 gap-1.5 rounded-xl bg-field p-1">
           <button
             type="button"
             onClick={() => setTab('calc')}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-extrabold transition ${
               tab === 'calc' ? 'bg-brand text-white' : 'text-ink-muted hover:text-ink'
             }`}
           >
@@ -162,7 +162,7 @@ export function CalculatorModal({
                 setBillForeign(cartTotalForeign.toFixed(2));
               }
             }}
-            className={`flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-extrabold transition ${
+            className={`flex items-center justify-center gap-1.5 rounded-lg py-1.5 text-xs font-extrabold transition ${
               tab === 'vuelto' ? 'bg-brand text-white' : 'text-ink-muted hover:text-ink'
             }`}
           >
@@ -174,14 +174,14 @@ export function CalculatorModal({
         {tab === 'calc' ? (
           <>
             {/* Pantalla de calculadora */}
-            <div className="mb-3 rounded-2xl border border-line bg-field px-4 py-3 text-right">
+            <div className="mb-2.5 rounded-2xl border border-line bg-field px-3.5 py-2 text-right">
               <div className="min-h-4 truncate font-mono text-xs text-ink-muted">
                 {lastExpr || '\u00A0'}
               </div>
               <div className="break-all font-mono text-2xl font-black text-ink">
                 {display}
               </div>
-              <div className="mt-2 flex justify-end gap-1.5">
+              <div className="mt-1.5 flex justify-end gap-1.5">
                 <button
                   type="button"
                   onClick={() => sendResultToConverter('USD')}
@@ -200,13 +200,13 @@ export function CalculatorModal({
             </div>
 
             {/* Teclado simétrico 4 columnas */}
-            <div className="mb-2.5 grid grid-cols-4 gap-1.5">
+            <div className="mb-2 grid grid-cols-4 gap-1.5">
               {KEYPAD.map((btn) => (
                 <button
                   key={btn.label}
                   type="button"
                   onClick={() => handleKey(btn.value)}
-                  className={`flex h-10 items-center justify-center rounded-xl border text-base font-extrabold transition active:scale-95 ${
+                  className={`flex h-9 items-center justify-center rounded-xl border text-base font-extrabold transition active:scale-95 ${
                     btn.variant === 'danger'
                       ? 'border-rose-500/40 bg-rose-500/15 text-rose-400'
                       : btn.variant === 'op'
@@ -220,22 +220,22 @@ export function CalculatorModal({
               <button
                 type="button"
                 onClick={handleEquals}
-                className="col-span-4 h-10 rounded-xl bg-brand text-lg font-black text-white shadow-md shadow-brand/25 transition active:scale-[0.98]"
+                className="col-span-4 h-9 rounded-xl bg-brand text-lg font-black text-white shadow-md shadow-brand/25 transition active:scale-[0.98]"
               >
                 =
               </button>
             </div>
 
             {/* Conversor bidireccional en vivo */}
-            <div className="rounded-2xl border border-line bg-card-alt p-3">
-              <div className="mb-2 flex items-center justify-between text-[11px] font-bold text-ink-muted">
+            <div className="rounded-2xl border border-line bg-card-alt p-2.5">
+              <div className="mb-1.5 flex items-center justify-between text-[11px] font-bold text-ink-muted">
                 <span>CONVERSOR RÁPIDO</span>
                 <span className="text-brand">
                   Tasa activa: {formatBs(exchangeRate)} Bs/{currencySymbol}
                 </span>
               </div>
 
-              <div className="space-y-2">
+              <div className="space-y-1.5">
                 <div className="flex items-center gap-2">
                   <span className="w-10 text-xs font-extrabold text-accent-cyan">Bs</span>
                   <input
@@ -244,7 +244,7 @@ export function CalculatorModal({
                     placeholder="Monto en Bolívares"
                     value={convBs}
                     onChange={(e) => handleBsChange(e.target.value)}
-                    className="flex-1 rounded-xl border border-line bg-field px-3 py-2 font-mono text-sm font-bold text-ink outline-none focus:border-brand"
+                    className="flex-1 rounded-xl border border-line bg-field px-3 py-1.5 font-mono text-sm font-bold text-ink outline-none focus:border-brand"
                   />
                 </div>
                 <div className="flex items-center gap-2">
@@ -257,7 +257,7 @@ export function CalculatorModal({
                     placeholder={`Monto en ${currencySymbol === '€' ? 'Euros' : 'Dólares'}`}
                     value={convForeign}
                     onChange={(e) => handleForeignChange(e.target.value)}
-                    className="flex-1 rounded-xl border border-line bg-field px-3 py-2 font-mono text-sm font-bold text-ink outline-none focus:border-brand"
+                    className="flex-1 rounded-xl border border-line bg-field px-3 py-1.5 font-mono text-sm font-bold text-ink outline-none focus:border-brand"
                   />
                 </div>
               </div>

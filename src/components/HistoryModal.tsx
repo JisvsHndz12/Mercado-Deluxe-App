@@ -104,8 +104,8 @@ export function HistoryModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="flex max-h-[92dvh] w-full max-w-lg flex-col rounded-3xl border border-brand/40 bg-card shadow-2xl">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-3 backdrop-blur-xs">
+      <div className="modal-panel flex w-full max-w-lg flex-col rounded-3xl border border-brand/40 bg-card shadow-2xl">
         {/* Cabecera fija */}
         <div className="flex items-center justify-between border-b border-line px-4 py-3.5">
           <div className="min-w-0">

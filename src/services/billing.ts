@@ -27,6 +27,15 @@ export function isNativeBillingReady(): boolean {
   return Capacitor.isNativePlatform() && getRevenueCatApiKey() !== null;
 }
 
+/**
+ * Permite activar/probar la versión Deluxe sin pagar mientras no existan claves
+ * públicas reales de RevenueCat configuradas en `.env.local`.
+ * En cuanto agregues tus claves de producción para tiendas, vuelve a `false`.
+ */
+export function isPreReleasePreviewAllowed(): boolean {
+  return !isNativeBillingReady();
+}
+
 export async function initializeBilling(): Promise<{
   isDeluxe: boolean;
   priceLabel: string;
@@ -79,11 +88,17 @@ export interface PurchaseActionResult {
 }
 
 export async function purchaseRemoveAds(): Promise<PurchaseActionResult> {
-  if (!Capacitor.isNativePlatform()) {
+  if (isPreReleasePreviewAllowed()) {
     return {
-      ok: false,
+      ok: true,
+      entitlement: {
+        isDeluxe: true,
+        priceLabel: '$0,99',
+        source: 'dev_preview',
+        lastCheckedAt: Date.now(),
+      },
       message:
-        'Las compras de $0,99 se procesan vía Google Play o Apple App Store en la app instalada. Puedes probar el modo Deluxe abajo en Vista Previa.',
+        '¡Versión Deluxe activada en modo pruebas! Anuncios desactivados y temas exclusivos desbloqueados.',
     };
   }
 
@@ -160,11 +175,11 @@ export async function purchaseRemoveAds(): Promise<PurchaseActionResult> {
 }
 
 export async function restoreDeluxePurchases(): Promise<PurchaseActionResult> {
-  if (!Capacitor.isNativePlatform()) {
+  if (isPreReleasePreviewAllowed()) {
     return {
       ok: false,
       message:
-        'Restaurar compras funciona en Android (Google Play) e iOS (App Store).',
+        'La restauración de compras con Google Play / App Store se activará cuando la app esté publicada con RevenueCat configurado.',
     };
   }
 

@@ -24,9 +24,15 @@ import { mergeHistoryEntries } from '@/services/historyDb';
 import { exportLocalBackupFile, parseBackupJson } from '@/services/backup';
 import { fetchBcvRates } from '@/services/ratesApi';
 import { hapticSuccess, hapticTap, hapticWarning } from '@/services/haptics';
-import { hideBannerAd, initializeAds, showBannerAd } from '@/services/admob';
+import {
+  hideBannerAd,
+  initializeAds,
+  showBannerAd,
+  syncAdBannerCssHeight,
+} from '@/services/admob';
 import {
   initializeBilling,
+  isPreReleasePreviewAllowed,
   purchaseRemoveAds,
   restoreDeluxePurchases,
 } from '@/services/billing';
@@ -196,6 +202,7 @@ export function useMercadoStore() {
   // Sincronizar banner de anuncios cuando cambia estado Deluxe
   useEffect(() => {
     if (!hydrated) return;
+    syncAdBannerCssHeight(state.entitlement.isDeluxe);
     if (state.entitlement.isDeluxe) {
       void hideBannerAd();
     } else {
@@ -579,7 +586,8 @@ export function useMercadoStore() {
   }, [pushToast]);
 
   const toggleWebDevDeluxePreview = useCallback(() => {
-    if (Capacitor.isNativePlatform()) return;
+    if (!isPreReleasePreviewAllowed()) return;
+    const activating = !state.entitlement.isDeluxe;
     setState((prev) => {
       const nextDeluxe = !prev.entitlement.isDeluxe;
       const nextTheme: ThemeMode =
@@ -597,7 +605,13 @@ export function useMercadoStore() {
         },
       };
     });
-  }, []);
+    if (activating) {
+      void hapticSuccess();
+      pushToast('¡Modo Deluxe activado en pruebas! Sin anuncios.', 'success');
+    } else {
+      pushToast('Volviste al modo Gratis (con anuncios).', 'info');
+    }
+  }, [state.entitlement.isDeluxe, pushToast]);
 
   const activeRate = useMemo(() => getActiveRate(state.rates), [state.rates]);
   const currencySymbol = useMemo(

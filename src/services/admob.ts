@@ -2,6 +2,7 @@ import { Capacitor } from '@capacitor/core';
 import {
   AdMob,
   AdmobConsentStatus,
+  BannerAdPluginEvents,
   BannerAdPosition,
   BannerAdSize,
   MaxAdContentRating,
@@ -19,7 +20,31 @@ const INTERSTITIAL_COOLDOWN_MS = 5 * 60 * 1000; // Máximo 1 intersticial cada 5
 
 let initialized = false;
 let bannerVisible = false;
+let sizeListenerRegistered = false;
+let currentDeluxeState = false;
 let lastInterstitialShownAt = 0;
+
+/**
+ * Mantiene la variable CSS `--ad-banner-height` sincronizada con la altura real
+ * del banner de AdMob (o 0px en versión Deluxe) para que ni los totales ni los
+ * modales (calculadora, recibo, historial, etc.) queden nunca tapados.
+ */
+export function syncAdBannerCssHeight(isDeluxe: boolean, measuredDp?: number): void {
+  currentDeluxeState = isDeluxe;
+  if (typeof document === 'undefined') return;
+
+  if (isDeluxe) {
+    document.documentElement.style.setProperty('--ad-banner-height', '0px');
+    return;
+  }
+
+  if (Capacitor.isNativePlatform()) {
+    const heightPx = measuredDp && measuredDp > 0 ? Math.ceil(measuredDp) + 8 : 72;
+    document.documentElement.style.setProperty('--ad-banner-height', `${heightPx}px`);
+  } else {
+    document.documentElement.style.setProperty('--ad-banner-height', '56px');
+  }
+}
 
 function isTestingMode(): boolean {
   const flag = import.meta.env.VITE_ADMOB_TESTING as string | undefined;
@@ -49,6 +74,7 @@ function getAdIds(): { bannerId: string; interstitialId: string } {
 }
 
 export async function initializeAds(isDeluxe: boolean): Promise<void> {
+  syncAdBannerCssHeight(isDeluxe);
   if (!Capacitor.isNativePlatform()) return;
   if (isDeluxe) {
     await hideBannerAd();
@@ -82,6 +108,16 @@ export async function initializeAds(isDeluxe: boolean): Promise<void> {
         initializeForTesting: isTestingMode(),
         maxAdContentRating: MaxAdContentRating.General,
       });
+
+      if (!sizeListenerRegistered) {
+        sizeListenerRegistered = true;
+        await AdMob.addListener(BannerAdPluginEvents.SizeChanged, (info) => {
+          if (!currentDeluxeState) {
+            syncAdBannerCssHeight(false, info.height);
+          }
+        });
+      }
+
       initialized = true;
     } catch (error) {
       console.warn('[AdMob] Error inicializando SDK:', error);
@@ -93,7 +129,16 @@ export async function initializeAds(isDeluxe: boolean): Promise<void> {
 }
 
 export async function showBannerAd(isDeluxe: boolean): Promise<void> {
-  if (!Capacitor.isNativePlatform() || isDeluxe || !initialized || bannerVisible) {
+  if (isDeluxe) {
+    await hideBannerAd();
+    return;
+  }
+  syncAdBannerCssHeight(false);
+  if (!Capacitor.isNativePlatform() || bannerVisible) {
+    return;
+  }
+  if (!initialized) {
+    await initializeAds(false);
     return;
   }
   const { bannerId } = getAdIds();
@@ -112,6 +157,7 @@ export async function showBannerAd(isDeluxe: boolean): Promise<void> {
 }
 
 export async function hideBannerAd(): Promise<void> {
+  syncAdBannerCssHeight(true);
   if (!Capacitor.isNativePlatform() || !bannerVisible) return;
   try {
     await AdMob.removeBanner();

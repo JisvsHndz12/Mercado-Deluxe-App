@@ -17,6 +17,7 @@
 :root,
 html[data-theme="dark"] {
   color-scheme: dark;
+  --ad-banner-height: 56px;
   --md-depth: #0b0d14;
   --md-card: #151926;
   --md-card-alt: #1b2133;
@@ -105,6 +106,15 @@ html[data-theme="emerald"] {
 
 .safe-bottom {
   padding-bottom: max(env(safe-area-inset-bottom), 0.75rem);
+}
+
+.modal-backdrop {
+  padding-top: max(env(safe-area-inset-top), 0.75rem);
+  padding-bottom: calc(var(--ad-banner-height, 0px) + env(safe-area-inset-bottom) + 0.85rem);
+}
+
+.modal-panel {
+  max-height: calc(100dvh - var(--ad-banner-height, 0px) - env(safe-area-inset-top) - env(safe-area-inset-bottom) - 1.75rem);
 }
 
 .brand-glow {

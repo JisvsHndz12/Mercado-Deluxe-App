@@ -1,5 +1,4 @@
 import { useState } from 'react';
-import { Capacitor } from '@capacitor/core';
 import {
   CheckCircle2,
   Crown,
@@ -10,6 +9,7 @@ import {
   X,
 } from 'lucide-react';
 import type { EntitlementState, ThemeMode } from '@/types';
+import { isPreReleasePreviewAllowed } from '@/services/billing';
 
 interface UpgradeDeluxeModalProps {
   open: boolean;
@@ -40,7 +40,7 @@ export function UpgradeDeluxeModal({
   onToggleDevPreview,
 }: UpgradeDeluxeModalProps) {
   const [busy, setBusy] = useState<'buy' | 'restore' | null>(null);
-  const isNative = Capacitor.isNativePlatform();
+  const canPreviewDeluxe = isPreReleasePreviewAllowed();
 
   if (!open) return null;
 
@@ -63,8 +63,8 @@ export function UpgradeDeluxeModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-amber-400/40 bg-card p-5 shadow-2xl">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-3 backdrop-blur-xs">
+      <div className="modal-panel w-full max-w-md overflow-y-auto rounded-3xl border border-amber-400/40 bg-card p-5 shadow-2xl">
         <div className="mb-4 flex items-center justify-between">
           <div className="inline-flex items-center gap-2 rounded-full bg-amber-500/15 px-3 py-1 text-xs font-extrabold text-amber-400">
             <Crown className="h-4 w-4" />
@@ -174,11 +174,11 @@ export function UpgradeDeluxeModal({
           </div>
         )}
 
-        {/* Solo visible en navegador web / PWA para probar ambos modos */}
-        {!isNative && (
+        {/* Visible mientras no haya claves reales de RevenueCat configuradas */}
+        {canPreviewDeluxe && (
           <div className="mt-4 rounded-xl border border-dashed border-line bg-depth/60 p-3 text-center">
             <p className="text-[11px] font-semibold text-ink-muted">
-              Vista previa Web/PWA — Simular licencia de tienda:
+              Versión de pruebas (sin publicar) — Probar modo Deluxe:
             </p>
             <button
               type="button"
@@ -186,8 +186,8 @@ export function UpgradeDeluxeModal({
               className="mt-1.5 rounded-lg bg-field px-3 py-1.5 text-xs font-bold text-brand transition hover:bg-brand-soft"
             >
               {entitlement.isDeluxe
-                ? 'Volver a modo Gratis (con Banner)'
-                : 'Simular Versión Deluxe ($0,99) sin Ads'}
+                ? 'Volver a modo Gratis (mostrar anuncios)'
+                : 'Activar Deluxe en pruebas (sin Ads)'}
             </button>
           </div>
         )}

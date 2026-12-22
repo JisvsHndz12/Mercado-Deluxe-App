@@ -21,13 +21,13 @@ export function AdBannerSlot({ isDeluxe, onOpenDeluxe }: AdBannerSlotProps) {
     return (
       <div
         aria-hidden="true"
-        className="fixed inset-x-0 bottom-0 z-20 h-[54px] bg-depth"
+        className="fixed inset-x-0 bottom-0 z-20 h-[calc(var(--ad-banner-height)+env(safe-area-inset-bottom))] bg-depth"
       />
     );
   }
 
   return (
-    <div className="fixed inset-x-0 bottom-0 z-20 flex h-[54px] items-center justify-between border-t border-line bg-depth/95 px-4 backdrop-blur-sm">
+    <div className="fixed inset-x-0 bottom-0 z-20 flex h-[var(--ad-banner-height)] items-center justify-between border-t border-line bg-depth/95 px-4 backdrop-blur-sm">
       <div className="mx-auto flex w-full max-w-xl items-center justify-between gap-2">
         <div className="flex items-center gap-2 min-w-0">
           <span className="shrink-0 rounded bg-field px-1.5 py-0.5 text-[10px] font-extrabold uppercase tracking-wider text-ink-muted">

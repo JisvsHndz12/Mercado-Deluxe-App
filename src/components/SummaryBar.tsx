@@ -20,7 +20,9 @@ export function SummaryBar({
   return (
     <div
       className={`fixed inset-x-0 z-30 border-t-2 border-brand/80 bg-card/95 px-4 pt-3 shadow-[0_-12px_30px_rgba(0,0,0,0.28)] backdrop-blur-md transition-all ${
-        showAdSpacer ? 'bottom-[54px] pb-3' : 'bottom-0 safe-bottom'
+        showAdSpacer
+          ? 'bottom-[calc(var(--ad-banner-height)+env(safe-area-inset-bottom))] pb-2.5'
+          : 'bottom-0 safe-bottom'
       }`}
     >
       <div className="mx-auto max-w-xl">

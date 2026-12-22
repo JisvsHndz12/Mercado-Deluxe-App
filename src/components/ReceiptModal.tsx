@@ -101,8 +101,8 @@ export function ReceiptModal({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end justify-center bg-black/75 p-2 backdrop-blur-xs sm:items-center sm:p-4">
-      <div className="max-h-[92dvh] w-full max-w-md overflow-y-auto rounded-3xl border border-brand/40 bg-card p-4 shadow-2xl">
+    <div className="modal-backdrop fixed inset-0 z-50 flex items-center justify-center bg-black/75 px-3 backdrop-blur-xs">
+      <div className="modal-panel w-full max-w-md overflow-y-auto rounded-3xl border border-brand/40 bg-card p-4 shadow-2xl">
         <div className="mb-3 flex items-center justify-between border-b border-line pb-3">
           <div className="flex items-center gap-2">
             <Camera className="h-5 w-5 text-brand" />

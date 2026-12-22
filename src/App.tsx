@@ -78,7 +78,9 @@ export function App() {
   return (
     <div
       className={`min-h-dvh bg-depth text-ink transition-colors duration-200 ${
-        showAdSpacer ? 'pb-52' : 'pb-36'
+        showAdSpacer
+          ? 'pb-[calc(152px+var(--ad-banner-height)+env(safe-area-inset-bottom))]'
+          : 'pb-36'
       }`}
     >
       <ToastContainer toasts={toasts} onDismiss={dismissToast} />
