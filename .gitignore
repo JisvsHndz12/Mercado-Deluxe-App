@@ -6,6 +6,7 @@ dist/
 dist-ssr/
 *.tsbuildinfo
 *.apk
+entregables/
 
 # Local environment secrets (never commit real AdMob/RevenueCat keys!)
 .env

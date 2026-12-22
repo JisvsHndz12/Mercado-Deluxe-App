@@ -15,7 +15,8 @@
     "cap:add:ios": "npx cap add ios",
     "cap:sync": "npm run build && npx cap sync",
     "cap:open:android": "npx cap open android",
-    "cap:open:ios": "npx cap open ios"
+    "cap:open:ios": "npx cap open ios",
+    "deliverables": "node scripts/update-deliverables.mjs"
   },
   "dependencies": {
     "@capacitor-community/admob": "^9.1.1",
