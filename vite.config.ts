@@ -1,4 +1,5 @@
 /// <reference types="vitest/config" />
+import fs from 'node:fs';
 import path from 'node:path';
 import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
@@ -6,14 +7,24 @@ import tailwindcss from '@tailwindcss/vite';
 import { VitePWA } from 'vite-plugin-pwa';
 
 const base = process.env.VITE_BASE_PATH ?? '/';
+const pkg = JSON.parse(
+  fs.readFileSync(path.resolve(import.meta.dirname, './package.json'), 'utf8')
+) as { version: string };
+const versionMeta = JSON.parse(
+  fs.readFileSync(path.resolve(import.meta.dirname, './public/version.json'), 'utf8')
+) as { buildNumber: number };
 
 export default defineConfig({
   base,
+  define: {
+    __APP_VERSION__: JSON.stringify(pkg.version),
+    __APP_BUILD_NUMBER__: JSON.stringify(Number(versionMeta.buildNumber) || 1),
+  },
   plugins: [
     react(),
     tailwindcss(),
     VitePWA({
-      registerType: 'autoUpdate',
+      registerType: 'prompt',
       includeAssets: ['icon-192.png', 'icon-512.png'],
       manifest: {
         id: base,
@@ -60,6 +71,10 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,ico,png,svg,woff2}'],
         cleanupOutdatedCaches: true,
         runtimeCaching: [
+          {
+            urlPattern: /version\.json/i,
+            handler: 'NetworkOnly',
+          },
           {
             urlPattern: /^https:\/\/ve\.dolarapi\.com\/v1\/.*/i,
             handler: 'NetworkFirst',

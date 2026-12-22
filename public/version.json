@@ -1,0 +1,9 @@
+{
+  "version": "3.0.2",
+  "buildNumber": 3,
+  "releasedAt": "2026-12-22",
+  "notes": "Detector automático de actualizaciones para PWA, Android e iOS.",
+  "pwaUrl": "https://jisvshndz12.github.io/Mercado-Deluxe-App/",
+  "androidUrl": "https://github.com/JisvsHndz12/Mercado-Deluxe-App/releases/latest",
+  "iosUrl": "https://jisvshndz12.github.io/Mercado-Deluxe-App/"
+}

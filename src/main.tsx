@@ -1,14 +1,11 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { Capacitor } from '@capacitor/core';
-import { registerSW } from 'virtual:pwa-register';
+import { initPwaUpdater } from './services/pwaUpdater';
 import App from './App';
 import './index.css';
 
-// Registrar Service Worker PWA solo en web (en Android/iOS Capacitor sirve los assets localmente)
-if (!Capacitor.isNativePlatform()) {
-  registerSW({ immediate: true });
-}
+// Registrar Service Worker PWA con detección de nuevas versiones (solo en web)
+initPwaUpdater();
 
 const rootEl = document.getElementById('root');
 if (!rootEl) {

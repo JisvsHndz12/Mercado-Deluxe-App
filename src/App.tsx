@@ -24,6 +24,7 @@ import { UpgradeDeluxeModal } from '@/components/UpgradeDeluxeModal';
 import { ConfirmModal } from '@/components/ConfirmModal';
 import { AdBannerSlot } from '@/components/AdBannerSlot';
 import { PwaInstallBanner } from '@/components/PwaInstallBanner';
+import { UpdateBanner } from '@/components/UpdateBanner';
 import { ToastContainer } from '@/components/ToastContainer';
 
 type ActiveTab = 'cart' | 'pending';
@@ -93,6 +94,7 @@ export function App() {
       </datalist>
 
       <main className="mx-auto max-w-xl space-y-3 px-3 pt-3 safe-top">
+        <UpdateBanner />
         <PwaInstallBanner />
 
         <HeaderRateCard

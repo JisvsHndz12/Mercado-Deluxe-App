@@ -10,6 +10,7 @@ import {
 } from 'lucide-react';
 import type { EntitlementState, ThemeMode } from '@/types';
 import { isPreReleasePreviewAllowed } from '@/services/billing';
+import { CURRENT_APP_VERSION, CURRENT_BUILD_NUMBER } from '@/services/appUpdate';
 
 interface UpgradeDeluxeModalProps {
   open: boolean;
@@ -191,6 +192,10 @@ export function UpgradeDeluxeModal({
             </button>
           </div>
         )}
+
+        <p className="mt-4 text-center text-[10px] font-medium text-ink-muted/80">
+          Versión instalada: v{CURRENT_APP_VERSION} (build {CURRENT_BUILD_NUMBER})
+        </p>
       </div>
     </div>
   );
