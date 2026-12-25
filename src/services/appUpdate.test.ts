@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   compareSemver,
   getUpdateTargetUrl,
+  isAllowedStoreUpdateUrl,
   isRemoteNewer,
   type RemoteVersionManifest,
 } from './appUpdate';
@@ -47,5 +48,47 @@ describe('appUpdate (detector automático de versiones)', () => {
     expect(getUpdateTargetUrl(sampleRemote, 'android')).toBe(sampleRemote.androidUrl);
     expect(getUpdateTargetUrl(sampleRemote, 'ios')).toBe(sampleRemote.iosUrl);
     expect(getUpdateTargetUrl(sampleRemote, 'web')).toBe(sampleRemote.pwaUrl);
+  });
+
+  it('solo permite URLs oficiales de tienda en builds de producción', () => {
+    expect(
+      isAllowedStoreUpdateUrl(
+        'https://play.google.com/store/apps/details?id=com.jisvsmusicinc.mercadodeluxe',
+        'android'
+      )
+    ).toBe(true);
+    expect(
+      isAllowedStoreUpdateUrl(
+        'https://github.com/JisvsHndz12/Mercado-Deluxe-App/releases/latest',
+        'android'
+      )
+    ).toBe(false);
+    expect(
+      isAllowedStoreUpdateUrl(
+        'https://example.com/MercadoDeluxe.apk',
+        'android'
+      )
+    ).toBe(false);
+
+    expect(
+      isAllowedStoreUpdateUrl(
+        'https://apps.apple.com/app/mercadodeluxe/id123456789',
+        'ios'
+      )
+    ).toBe(true);
+    expect(
+      isAllowedStoreUpdateUrl(
+        'https://jisvshndz12.github.io/Mercado-Deluxe-App/',
+        'ios'
+      )
+    ).toBe(false);
+
+    expect(
+      isAllowedStoreUpdateUrl(
+        'https://jisvshndz12.github.io/Mercado-Deluxe-App/',
+        'web'
+      )
+    ).toBe(true);
+    expect(isAllowedStoreUpdateUrl('http://insecure.example.com/', 'web')).toBe(false);
   });
 });

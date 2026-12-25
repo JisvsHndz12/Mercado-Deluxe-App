@@ -1,8 +1,8 @@
 {
-  "version": "3.0.3",
-  "buildNumber": 4,
-  "releasedAt": "2026-12-22",
-  "notes": "Anuncios de video en Calculadora, Historial, Recibo PNG y WhatsApp (versión gratis).",
+  "version": "3.0.4",
+  "buildNumber": 5,
+  "releasedAt": "2026-12-25",
+  "notes": "Mejoras para publicación en tiendas: cooldown de anuncios optimizado, Privacy Manifest iOS y blindaje de producción.",
   "pwaUrl": "https://jisvshndz12.github.io/Mercado-Deluxe-App/",
   "androidUrl": "https://github.com/JisvsHndz12/Mercado-Deluxe-App/releases/latest",
   "iosUrl": "https://jisvshndz12.github.io/Mercado-Deluxe-App/"

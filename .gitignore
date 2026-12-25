@@ -23,6 +23,7 @@ android/build/
 android/app/build/
 android/local.properties
 android/app/release/
+android/keystore.properties
 *.jks
 *.keystore
 ios/App/Pods/

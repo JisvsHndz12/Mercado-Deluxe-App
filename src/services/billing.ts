@@ -23,16 +23,23 @@ function hasDeluxeEntitlement(customerInfo: CustomerInfo): boolean {
   return Boolean(active && active[ENTITLEMENT_ID]);
 }
 
+export function isStoreBuild(): boolean {
+  return (import.meta.env.VITE_STORE_BUILD as string | undefined) === 'true';
+}
+
 export function isNativeBillingReady(): boolean {
   return Capacitor.isNativePlatform() && getRevenueCatApiKey() !== null;
 }
 
 /**
  * Permite activar/probar la versión Deluxe sin pagar mientras no existan claves
- * públicas reales de RevenueCat configuradas en `.env.local`.
- * En cuanto agregues tus claves de producción para tiendas, vuelve a `false`.
+ * públicas reales de RevenueCat configuradas en `.env.local` y no sea un build
+ * de producción para tiendas (`VITE_STORE_BUILD=true`).
  */
 export function isPreReleasePreviewAllowed(): boolean {
+  if (isStoreBuild()) {
+    return false;
+  }
   return !isNativeBillingReady();
 }
 

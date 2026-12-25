@@ -64,6 +64,22 @@ if (sourceApk) {
   console.log('[android] No se encontró APK compilado (ejecuta gradlew assembleDebug primero).');
 }
 
+const releaseAab = path.join(
+  ROOT,
+  'android',
+  'app',
+  'build',
+  'outputs',
+  'bundle',
+  'release',
+  'app-release.aab'
+);
+if (fs.existsSync(releaseAab)) {
+  const destAab = path.join(ANDROID_DIR, `MercadoDeluxe-v${version}.aab`);
+  fs.copyFileSync(releaseAab, destAab);
+  console.log(`[android] Copiado ${path.basename(destAab)} (${formatSizeMb(destAab)})`);
+}
+
 // 3. Web Offline / PWA: eliminar zips viejos y empaquetar dist/
 removeByExt(WEB_OFFLINE_DIR, ['.zip']);
 const distDir = path.join(ROOT, 'dist');

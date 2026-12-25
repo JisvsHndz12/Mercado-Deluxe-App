@@ -17,8 +17,8 @@ const GOOGLE_TEST_IDS = {
   iosInterstitial: 'ca-app-pub-3940256099942544/5135589807',
 } as const;
 
-// Pausa mínima anti-doble-toque entre dos anuncios seguidos
-const INTERSTITIAL_MIN_GAP_MS = 15_000;
+// Pausa mínima entre dos videos intersticiales (75 s para cumplir Google Play Better Ads)
+const INTERSTITIAL_MIN_GAP_MS = 75_000;
 const INTERSTITIAL_LOAD_TIMEOUT_MS = 3_500;
 const INTERSTITIAL_SHOW_TIMEOUT_MS = 45_000;
 
